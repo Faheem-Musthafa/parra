@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 
 /// Where the person was typing when they finished talking.
@@ -51,6 +52,8 @@ sealed class PasteDestination {
         var previous = Clipboard.Read();
         if (previous == null || !Clipboard.LendText(text)) return null;
         var count = Clipboard.ChangeCount;
+        // Windows opens the clipboard itself within 25 ms of a change. An app pasting at that moment gets nothing.
+        Thread.Sleep(50);
         PressPaste();
         return Restore(previous, count);
     }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -9,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 using MenuItem = System.Windows.Forms.MenuItem;
 
@@ -52,6 +54,8 @@ sealed class Parra {
     private static void Main(string[] arguments) {
         if (arguments.Contains(SelfInstall.UninstallFlag)) { SelfInstall.Uninstall(); return; }
         if (!SelfInstall.IsInstaller && !IsOnlyCopy()) return;
+        // Drawing on the graphics card would load its whole driver, about 90 MB, for a few small windows.
+        RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         var parra = new Parra();
         app.Startup += (_, _) => parra.Launch();
@@ -227,9 +231,10 @@ sealed class Parra {
     }
 
     private static string MenuTitle(string text) {
-        var line = Regex.Replace(text, @"\s+", " ").Trim();
+        // Counts whole letters, so one made of several characters, as in Malayalam, is never cut in half.
+        var line = new StringInfo(Regex.Replace(text, @"\s+", " ").Trim());
         // An & would underline the letter after it.
-        return (line.Length > 56 ? line.Substring(0, 56) + "…" : line).Replace("&", "&&");
+        return (line.LengthInTextElements > 56 ? line.SubstringByTextElements(0, 56) + "…" : line.String).Replace("&", "&&");
     }
 
     private void SelectHarness(Harness choice) {
